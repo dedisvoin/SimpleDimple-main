@@ -27,10 +27,10 @@ impl SceneLight {
         Self {
             position,
             color: Color::WHITE,
-            intensity: 6_000_000.0,
+            intensity: 100_000.0,
             range: 100.0,
             ambient_color: Color::WHITE,
-            ambient_brightness: 200.0,
+            ambient_brightness: 0.0,
         }
     }
 
