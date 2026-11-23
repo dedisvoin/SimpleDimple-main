@@ -126,7 +126,7 @@ mod tests {
     }
     #[test]
     fn chain_ends_at_one_pixel() {
-        let (levels, mips) = build_mipmaps(4, 4, &vec![0; 4 * 4 * 4]);
+        let (levels, mips) = build_mipmaps(4, 4, &[0; 4 * 4 * 4]);
         assert_eq!(levels, 3);
         assert_eq!(mips.len(), (2 * 2 + 1) * 4);
     }

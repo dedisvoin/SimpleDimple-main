@@ -88,3 +88,26 @@ pub fn parse_phong_material(text: &str) -> Result<PhongMaterial, String> {
     }
     Ok(material)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{PhongMaterial, parse_phong_material};
+
+    #[test]
+    fn reads_phong_parameters_and_ignores_ambient() {
+        let text = "diffuse: 0.6 0.6 0.6 1.0\nambient: 0.35 0.35 0.35 1.0\n\
+                    specular: 0.0 0.0 0.0 1.0\nshininess: 64.0\n";
+        let material = parse_phong_material(text).unwrap();
+
+        assert_eq!(material.diffuse, [0.6, 0.6, 0.6, 1.0]);
+        assert_eq!(material.specular, [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(material.shininess, 64.0);
+        assert_eq!(material.emission, PhongMaterial::default().emission);
+    }
+
+    #[test]
+    fn reports_bad_line_number() {
+        let error = parse_phong_material("diffuse: 1 2 3 4\nshininess: bad").unwrap_err();
+        assert!(error.contains("строка 2"), "unexpected error: {error}");
+    }
+}

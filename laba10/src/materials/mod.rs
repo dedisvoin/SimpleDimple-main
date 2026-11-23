@@ -37,3 +37,39 @@ impl MaterialDescription {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{MaterialDescription, SceneMaterial};
+
+    #[test]
+    fn json_type_selects_material_variant() {
+        let plain: MaterialDescription = serde_json::from_str(
+            r#"{"type":"PhongMaterial","diffuse":[0.0,0.6,0.6,1.0],"shininess":64.0}"#,
+        )
+        .unwrap();
+        let textured: MaterialDescription = serde_json::from_str(
+            r#"{"type":"PhongMaterialWithTexture","texture":"assets/textures/light_object.png",
+                "diffuse":[1.0,1.0,0.6,1.0]}"#,
+        )
+        .unwrap();
+
+        assert!(matches!(plain, MaterialDescription::PhongMaterial(_)));
+        assert!(matches!(
+            textured,
+            MaterialDescription::PhongMaterialWithTexture(_)
+        ));
+
+        // Оба варианта доступны через один и тот же интерфейс.
+        let _: &dyn SceneMaterial = plain.as_material();
+        let _: &dyn SceneMaterial = textured.as_material();
+    }
+
+    #[test]
+    fn unknown_material_type_is_an_error() {
+        let error = serde_json::from_str::<MaterialDescription>(r#"{"type":"Unknown"}"#)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("line 1 column"), "unexpected error: {error}");
+    }
+}

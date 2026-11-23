@@ -67,7 +67,9 @@ pub struct Level {
     cells: Vec<Cell>,
     player: IVec2,
     moves: u32,
-    monsters: Vec<IVec2>,
+    /// Монстры хранятся по постоянным индексам: погибший монстр
+    /// превращается в `None`, поэтому индексы остальных не меняются.
+    monsters: Vec<Option<IVec2>>,
     player_alive: bool,
     bombs: HashSet<IVec2>,
 }
@@ -111,7 +113,7 @@ impl Level {
                     'X' => Cell::Heavy,
                     '#' => Cell::Border,
                     'M' => {
-                        monsters.push(IVec2::new(x as i32, y_i32));
+                        monsters.push(Some(IVec2::new(x as i32, y_i32)));
                         Cell::Empty
                     }
                     '@' => {
@@ -208,9 +210,25 @@ impl Level {
             })
     }
 
-    /// Начальные и текущие логические клетки монстров.
-    pub fn monsters(&self) -> &[IVec2] {
-        &self.monsters
+    /// Живые монстры: их постоянный индекс и текущая клетка.
+    ///
+    /// Индекс не меняется при гибели других монстров, поэтому его можно
+    /// хранить в компоненте `Monster` и использовать для обновления позиции.
+    pub fn monsters(&self) -> impl Iterator<Item = (usize, IVec2)> + '_ {
+        self.monsters
+            .iter()
+            .enumerate()
+            .filter_map(|(index, cell)| cell.map(|cell| (index, cell)))
+    }
+
+    /// Возвращает количество живых монстров.
+    pub fn monsters_count(&self) -> usize {
+        self.monsters.iter().flatten().count()
+    }
+
+    /// Возвращает клетку монстра с указанным постоянным индексом.
+    pub fn monster_position(&self, index: usize) -> Option<IVec2> {
+        self.monsters.get(index).copied().flatten()
     }
 
     pub fn player_alive(&self) -> bool {
@@ -222,7 +240,7 @@ impl Level {
     }
 
     pub fn monster_at(&self, position: IVec2) -> bool {
-        self.monsters.contains(&position)
+        self.monsters.iter().flatten().any(|cell| *cell == position)
     }
 
     pub fn bomb_at(&self, position: IVec2) -> bool {
@@ -249,13 +267,22 @@ impl Level {
     }
 
     /// Удаляет монстра, находящегося в указанной клетке.
+    ///
+    /// Используется `None` вместо удаления элемента: индексы остальных
+    /// монстров должны оставаться постоянными.
     pub fn remove_monster_at(&mut self, position: IVec2) {
-        self.monsters.retain(|&p| p != position);
+        for cell in &mut self.monsters {
+            if *cell == Some(position) {
+                *cell = None;
+            }
+        }
     }
 
     /// Перемещает монстра, сохраняя единственность занимаемой клетки.
     pub fn move_monster(&mut self, index: usize, to: IVec2) {
-        self.monsters[index] = to;
+        if let Some(cell) = self.monsters.get_mut(index) {
+            *cell = Some(to);
+        }
     }
 
     fn index(&self, position: IVec2) -> Option<usize> {
@@ -341,9 +368,23 @@ mod monster_parse_tests {
     #[test]
     fn parses_three_monsters_on_empty_cells() {
         let level = Level::parse("#######\n#M..M.#\n#@..M.#\n#######").unwrap();
-        assert_eq!(level.monsters().len(), 3);
-        for &pos in level.monsters() {
+        assert_eq!(level.monsters_count(), 3);
+        for (_, pos) in level.monsters() {
             assert_eq!(level.cell(pos), Cell::Empty);
         }
+    }
+
+    #[test]
+    fn removed_monster_keeps_indices_of_others() {
+        let mut level = Level::parse("#######\n#M.M.M#\n#@....#\n#######").unwrap();
+        let second = level.monsters().nth(1).unwrap().1;
+
+        level.remove_monster_at(second);
+
+        assert_eq!(level.monsters_count(), 2);
+        assert_eq!(level.monster_position(2), Some(IVec2::new(5, 1)));
+        assert!(!level.monster_at(second));
+        level.move_monster(2, IVec2::new(4, 1));
+        assert_eq!(level.monster_position(2), Some(IVec2::new(4, 1)));
     }
 }

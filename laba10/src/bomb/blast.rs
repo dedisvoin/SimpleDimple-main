@@ -36,3 +36,47 @@ pub fn blast(
     }
     hits
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Target, blast};
+    use bevy::prelude::IVec2;
+
+    #[test]
+    fn hits_only_the_first_object_on_each_ray() {
+        let objects = [
+            (IVec2::new(0, 0), Target::Fragile), // игрок в клетке бомбы
+            (IVec2::new(1, 0), Target::Fragile), // ближайший лёгкий блок
+            (IVec2::new(2, 0), Target::Fragile), // объект за блоком
+            (IVec2::new(0, 2), Target::Solid),   // тяжёлый блок
+            (IVec2::new(0, 3), Target::Fragile), // объект за тяжёлым блоком
+            (IVec2::new(1, 1), Target::Fragile), // диагональ
+        ];
+        let target_at = |cell| {
+            objects
+                .iter()
+                .find(|(position, _)| *position == cell)
+                .map(|(_, target)| *target)
+        };
+
+        let hits = blast(IVec2::ZERO, 3, target_at);
+
+        assert_eq!(hits, [IVec2::new(0, 0), IVec2::new(1, 0)]);
+    }
+
+    #[test]
+    fn solid_block_stops_the_ray_before_the_next_object() {
+        let objects = [
+            (IVec2::new(1, 0), Target::Solid),
+            (IVec2::new(2, 0), Target::Fragile),
+        ];
+        let target_at = |cell| {
+            objects
+                .iter()
+                .find(|(position, _)| *position == cell)
+                .map(|(_, target)| *target)
+        };
+
+        assert!(blast(IVec2::ZERO, 2, target_at).is_empty());
+    }
+}

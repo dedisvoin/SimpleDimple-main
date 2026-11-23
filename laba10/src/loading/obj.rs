@@ -58,6 +58,24 @@ impl ObjMesh {
             }
         }
 
+        // Меши из лабораторной работы №9 не содержат текстурных координат.
+        // В этом случае строим проекционные UV по граням, чтобы текстуры
+        // материала накладывались на поверхность, а не вырождались в точку.
+        let generate_uvs = uvs.is_empty() && !positions.is_empty();
+        let bounds = if generate_uvs {
+            let mut min = [f32::INFINITY; 3];
+            let mut max = [f32::NEG_INFINITY; 3];
+            for position in &positions {
+                for axis in 0..3 {
+                    min[axis] = min[axis].min(position[axis]);
+                    max[axis] = max[axis].max(position[axis]);
+                }
+            }
+            (min, max)
+        } else {
+            ([0.0; 3], [1.0; 3])
+        };
+
         let mut vertices = Vec::new();
         for face in &faces {
             for k in 1..face.len() - 1 {
@@ -73,11 +91,15 @@ impl ObjMesh {
                         .map(|index| get(&normals, Some(index), "vn", path))
                         .transpose()?
                         .unwrap_or(flat_normal);
-                    let uv = corner
-                        .uv
-                        .map(|index| get(&uvs, Some(index), "vt", path))
-                        .transpose()?
-                        .unwrap_or([0.0, 0.0]);
+                    let uv = if generate_uvs {
+                        projected_uv(position, flat_normal, bounds.0, bounds.1)
+                    } else {
+                        corner
+                            .uv
+                            .map(|index| get(&uvs, Some(index), "vt", path))
+                            .transpose()?
+                            .unwrap_or([0.0, 0.0])
+                    };
                     vertices.push(Vertex {
                         position,
                         normal,
@@ -119,6 +141,23 @@ impl ObjMesh {
 
 pub fn load_mesh(path: &str) -> Result<Mesh, String> {
     Ok(ObjMesh::load(path)?.to_bevy_mesh())
+}
+
+/// Строит UV для вершины, проецируя её на плоскость доминирующей оси нормали.
+/// Так меши без `vt` (кубы из лабораторной работы №9) получают корректное
+/// наложение текстуры на каждой из шести граней.
+fn projected_uv(position: [f32; 3], normal: [f32; 3], min: [f32; 3], max: [f32; 3]) -> [f32; 2] {
+    let dominant_axis = (0..3).max_by(|&a, &b| normal[a].abs().total_cmp(&normal[b].abs()));
+    let (u_axis, v_axis) = match dominant_axis {
+        Some(0) => (2, 1),
+        Some(1) => (0, 2),
+        _ => (0, 1),
+    };
+    let span = |axis: usize| (max[axis] - min[axis]).abs().max(f32::EPSILON);
+    [
+        (position[u_axis] - min[u_axis]) / span(u_axis),
+        (position[v_axis] - min[v_axis]) / span(v_axis),
+    ]
 }
 
 fn parse_floats<'a, const N: usize>(
@@ -179,5 +218,47 @@ fn triangle_normal(a: [f32; 3], b: [f32; 3], c: [f32; 3]) -> [f32; 3] {
         normal.normalize().to_array()
     } else {
         [0.0, 1.0, 0.0]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ObjMesh;
+    use bevy::prelude::Vec3;
+
+    #[test]
+    fn generates_uvs_for_mesh_without_texture_coordinates() {
+        let mesh = ObjMesh::load("assets/meshes/Box.obj").unwrap();
+
+        assert!(mesh.vertices.iter().all(|vertex| vertex.uv[0].is_finite()));
+        assert!(mesh.vertices.iter().any(|vertex| vertex.uv != [0.0, 0.0]));
+    }
+
+    #[test]
+    fn keeps_uvs_from_obj_file() {
+        let mesh = ObjMesh::load("assets/meshes/Sphere.obj").unwrap();
+
+        assert!(mesh.vertices.iter().any(|vertex| vertex.uv != [0.0, 0.0]));
+    }
+
+    #[test]
+    fn sphere_faces_are_wound_outward() {
+        let mesh = ObjMesh::load("assets/meshes/Sphere.obj").unwrap();
+        assert_faces_are_wound_outward(&mesh);
+    }
+
+    #[test]
+    fn bomb_faces_are_wound_outward() {
+        let mesh = ObjMesh::load("assets/meshes/Bomb.obj").unwrap();
+        assert_faces_are_wound_outward(&mesh);
+    }
+
+    fn assert_faces_are_wound_outward(mesh: &ObjMesh) {
+        for triangle in mesh.vertices.chunks_exact(3) {
+            let face_normal = (Vec3::from_array(triangle[1].position)
+                - Vec3::from_array(triangle[0].position))
+            .cross(Vec3::from_array(triangle[2].position) - Vec3::from_array(triangle[0].position));
+            assert!(face_normal.dot(Vec3::from_array(triangle[0].normal)) > 0.0);
+        }
     }
 }

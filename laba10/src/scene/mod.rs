@@ -165,7 +165,7 @@ fn setup_scene(
         Err(error) => panic!("Игрок: {error}"),
     }
 
-    for (index, &cell) in level.0.monsters().iter().enumerate() {
+    for (index, cell) in level.0.monsters() {
         match spawn_typed_object(
             &mut commands,
             &appearance,
@@ -188,7 +188,7 @@ fn setup_scene(
         level.0.width(),
         level.0.height(),
         level.0.player(),
-        level.0.monsters().len()
+        level.0.monsters_count()
     );
     commands.insert_resource(appearance);
 }

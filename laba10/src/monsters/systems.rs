@@ -15,7 +15,9 @@ pub fn move_monsters(
         if object.is_moving() {
             continue;
         }
-        let from = level.0.monsters()[monster.index];
+        let Some(from) = level.0.monster_position(monster.index) else {
+            continue;
+        };
         let direction = choose_direction(
             from,
             monster.last_move,
