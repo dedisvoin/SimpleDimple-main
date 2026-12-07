@@ -1,0 +1,65 @@
+{
+  "LightObject": {
+    "mesh": "assets/meshes/fuckbox.obj",
+    "material": {
+      "type": "PhongMaterialWithTexture",
+      "texture": "assets/textures/light_object.png",
+      "diffuse": [1.0, 0.85, 0.1, 1.0],
+      "specular": [1.0, 1.0, 1.0, 1.0],
+      "emission": [0.0, 0.0, 0.0, 1.0],
+      "shininess": 48.0
+    }
+  },
+  "HeavyObject": {
+    "mesh": "assets/meshes/Box.obj",
+    "material": {
+      "type": "PhongMaterialWithTexture",
+      "texture": "assets/textures/heavy_object.png",
+      "diffuse": [0.75, 0.75, 0.75, 1.0],
+      "specular": [0.3, 0.3, 0.3, 1.0],
+      "emission": [0.0, 0.0, 0.0, 1.0],
+      "shininess": 3.0
+    }
+  },
+  "BorderObject": {
+    "mesh": "assets/meshes/Box.obj",
+    "material": {
+      "type": "PhongMaterialWithTexture",
+      "texture": "assets/textures/border_object.png",
+      "diffuse": [1.0, 1.0, 1.0, 1.0],
+      "specular": [0.5, 0.5, 0.5, 1.0],
+      "emission": [0.0, 0.0, 0.0, 1.0],
+      "shininess": 1.0
+    }
+  },
+  "Player": {
+    "mesh": "assets/meshes/Sphere.obj",
+    "material": {
+      "type": "PhongMaterial",
+      "diffuse": [0.05, 0.75, 1.0, 0.5],
+      "specular": [0.6, 0.6, 0.6, 1.0],
+      "emission": [0.0, 0.04, 0.08, 1.0],
+      "shininess": 30.0
+    }
+  },
+  "Monster": {
+    "mesh": "assets/meshes/Sphere.obj",
+    "material": {
+      "type": "PhongMaterial",
+      "diffuse": [1.0, 0.1, 0.1, 1.0],
+      "specular": [0.8, 0.5, 0.5, 1.0],
+      "emission": [0.0, 0.0, 0.0, 1.0],
+      "shininess": 240.0
+    }
+  },
+  "Bomb": {
+    "mesh": "assets/meshes/Bomb.obj",
+    "material": {
+      "type": "PhongMaterial",
+      "diffuse": [0.02, 0.02, 0.02, 1.0],
+      "specular": [1.0, 1.0, 1.0, 1.0],
+      "emission": [0.0, 0.0, 0.0, 1.0],
+      "shininess": 128.0
+    }
+  }
+}
